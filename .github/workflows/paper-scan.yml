@@ -1,0 +1,43 @@
+
+name: Solana memecoin paper scan
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: solana-paper-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run paper trading
+        env:
+          PAPER_CASH_USD: "30"
+          LIVE_TRADING: "false"
+        run: python bot.py --once
+
+      - name: Save simulation database
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bot.db
+          if ! git diff --cached --quiet; then
+            git commit -m "Update paper trading state"
+            git push
+          fi
